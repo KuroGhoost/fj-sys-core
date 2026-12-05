@@ -153,3 +153,4 @@ fjpush() {
 }
 
 intel() { python3 ~/.fj_intel.py; }
+recon() { python3 ~/.fj_recon.py "$@"; }
