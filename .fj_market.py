@@ -1,3 +1,4 @@
+import sys, os; sys.path.append(os.path.expanduser("~")); from _fj_timefmt import fmt_dt, now_wib
 import sys,json,urllib.request as u,urllib.parse as p,xml.etree.ElementTree as et
 def news(q):
  try:
