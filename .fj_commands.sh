@@ -162,9 +162,10 @@ btinfo() {
 }
 
 fjpush() {
+  mkdir -p ~/fj-sync
   cp -f ~/.fj_*.py ~/.fj_*.sh ~/fj-sync/ 2>/dev/null
-  cd ~/fj-sync && git add . && git commit -m "Sync Termux: $(date +'%Y-%m-%d %H:%M')" && git push -u origin main
-  cd ~ && echo -e "\033[1;32m[SYNC] Update Termux berhasil dikirim!\033[0m"
+  cd ~/fj-sync && git add -A && git commit -m "Sync: $(date +'%Y-%m-%d %H:%M')" && git push -u origin main
+  cd ~ && echo -e "[1;32m[SYNC] Semua modul (.fj_*) berhasil dikirim![0m"
 }
 
 intel() { python3 ~/.fj_intel.py; }
