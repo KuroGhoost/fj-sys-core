@@ -42,29 +42,13 @@ sysinfo() { clear && source ~/.bashrc; }
 net() { ip -br addr 2>/dev/null || ifconfig; }
 pingtest() { ping -c 5 1.1.1.1; }
 speedtest() { curl -s -o /dev/null -w "Download: %{speed_download} B/s\n" https://speed.cloudflare.com/__down?bytes=10000000; }
-backup() { mkdir -p /sdcard/FJ_SYS_Backup && cp -f ~/.bashrc ~/.fj_commands.sh ~/.fj_market.py ~/.deepseek_key /sdcard/FJ_SYS_Backup/ 2>/dev/null && printf "#!/data/data/com.termux/files/usr/bin/bash\ncp -f /sdcard/FJ_SYS_Backup/.bashrc /sdcard/FJ_SYS_Backup/.fj_commands.sh /sdcard/FJ_SYS_Backup/.deepseek_key ~/ 2>/dev/null\nchmod 600 ~/.deepseek_key 2>/dev/null\nsource ~/.bashrc\n" > /sdcard/FJ_SYS_Backup/restore.sh && chmod +x /sdcard/FJ_SYS_Backup/restore.sh && echo -e "\033[1;32m● Backup tersimpan di /sdcard/FJ_SYS_Backup\033[0m"; }
-clean() { pkg clean && apt autoremove -y; }
-note() { nano ~/notes.txt; }
-todo() { [ -n "$1" ] && echo "- $*" >> ~/todo.txt; cat ~/todo.txt 2>/dev/null || echo "Kosong."; }
-calc() { python3 -c "print($*)"; }
-
-recon() { [ -z "$1" ] && echo "recon <domain>" && return; dig +short A NS MX TXT "$1" 2>/dev/null; echo "SSL: https://crt.sh/?q=%25.$1"; }
-geoint() { [ -z "$1" ] && echo "geoint <lat,lon>" && return; echo "Maps: https://www.google.com/maps?q=$1"; echo "Sun : https://www.suncalc.org/#/$1,17"; }
-ports() {
-  [ -z "$1" ] && echo "ports <prompt>" && return
-  local key=$(cat ~/.deepseek_key 2>/dev/null)
-  [ -z "$key" ] && echo "[ERR] ~/.deepseek_key kosong" && return
-  python3 -c '
-import sys, json, urllib.request
-key, prompt = sys.argv[1], sys.argv[2]
-data = json.dumps({"model": "deepseek-chat", "messages": [{"role": "user", "content": prompt}]}).encode()
-req = urllib.request.Request("https://api.deepseek.com/chat/completions", data=data, headers={"Content-Type": "application/json", "Authorization": f"Bearer {key}"})
-try:
-  res = json.loads(urllib.request.urlopen(req, timeout=30).read())
-  print(res["choices"][0]["message"]["content"] + "\n")
-except Exception as e:
-  print(f"[ERR] {e}\n")
-' "$key" "$*"
+backup() {
+  local DEST="$HOME/Documents/FJ-SYS-Backup"
+  [ -d "/sdcard" ] && DEST="/sdcard/FJ-SYS-Backup"
+  mkdir -p "$DEST"
+  local OUT="$DEST/fjsys_$(date +'%Y%m%d_%H%M%S').tar.gz"
+  tar -czf "$OUT" -C "$HOME" .bashrc .fj_*.py .fj_*.sh 2>/dev/null
+  echo -e "[1;32m[BACKUP] Tersimpan permanen di: $OUT[0m"
 }
 ipinfo() { [ -z "$1" ] && echo "ipinfo <ip>" && return; curl -s "https://ipinfo.io/$1/json" | python3 -m json.tool; }
 headers() { [ -z "$1" ] && echo "headers <url>" && return; curl -sIL "$1" | grep -iE "^(HTTP/|server:|x-|strict-transport|content-security)"; }
