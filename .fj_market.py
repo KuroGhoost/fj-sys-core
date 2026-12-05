@@ -3,8 +3,8 @@ import sys,json,urllib.request as u,urllib.parse as p,xml.etree.ElementTree as e
 def news(q):
  try:
   x=u.urlopen(u.Request(f"https://news.google.com/rss/search?q={p.quote(q)}&hl=id&gl=ID&ceid=ID:id",headers={"User-Agent":"Mozilla/5.0"}),timeout=8).read()
-  print("\033[1;35m[NEWS UPDATE]\033[0m")
-  for i in et.fromstring(x).findall(".//item")[:4]:print(f"  \033[1;30m•\033[0m {i.findtext('title','').rsplit(' - ',1)[0]} \033[1;36m[{i.findtext('source','News')}]\033[0m")
+  print(f"\033[1;35m[NEWS UPDATE // {now_wib()}]\033[0m")
+  for i in et.fromstring(x).findall(".//item")[:4]:print(f"  \033[1;30m•\033[0m {i.findtext('title','').rsplit(' - ',1)[0]} \033[1;36m[{i.findtext('source','News')} | {fmt_dt(i.findtext('pubDate',''))}]\033[0m")
   print("")
  except Exception:pass
 def draw(d,f):
