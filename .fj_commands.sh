@@ -10,6 +10,7 @@ menu() {
     printf "  ${X}── ${H}OSINT Intelligence${X} ────────────────────────${R}\n"
     printf "$r" "recon <dom>" "DNS & SSL domain" "geoint <lat,lon>" "Peta & bayangan"
     printf "$r" "imint <file>" "EXIF & hash file" "wifiosint <mac>" "Lookup WiGLE & MAC"
+    printf "$r" "intel" "Kawat berita dunia & CISA live"
     printf "$r" "btscan" "Pindai perangkat BT & BLE" "btradar <mac>" "Radar sinyal & jarak BT"
     printf "$r" "btinfo <mac>" "Vendor & WiGLE BT lookup" "btwatch" "Monitor perangkat BT baru"
     printf "$r" "dork <dom>" "Google Dorking" "chain <addr>" "Lacak wallet kripto"
@@ -161,7 +162,9 @@ btinfo() {
 }
 
 fjpush() {
-  cp ~/.fj_market.py ~/.fj_commands.sh ~/.fj_ai.sh ~/fj-sync/ 2>/dev/null
+  cp -f ~/.fj_*.py ~/.fj_*.sh ~/fj-sync/ 2>/dev/null
   cd ~/fj-sync && git add . && git commit -m "Sync Termux: $(date +'%Y-%m-%d %H:%M')" && git push -u origin main
   cd ~ && echo -e "\033[1;32m[SYNC] Update Termux berhasil dikirim!\033[0m"
 }
+
+intel() { python3 ~/.fj_intel.py; }
