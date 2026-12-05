@@ -9,6 +9,7 @@ menu() {
     printf "$r" "exiftool <file>" "Ekstrak metadata file" "r2 <bin>" "Reverse engineering biner"
     printf "  ${X}── ${H}OSINT Intelligence${X} ────────────────────────${R}\n"
     printf "$r" "recon <dom>" "DNS & SSL domain" "geoint <lat,lon>" "Peta & bayangan"
+    printf "$r" "cuaca <kota>" "Cek cuaca & peluang hujan spesifik (default Bojonggede)"
     printf "$r" "imint <file>" "EXIF & hash file" "wifiosint <mac>" "Lookup WiGLE & MAC"
     printf "$r" "intel" "Kawat berita dunia & CISA live"
     printf "$r" "btscan" "Pindai perangkat BT & BLE" "btradar <mac>" "Radar sinyal & jarak BT"
@@ -154,3 +155,4 @@ fjpush() {
 
 intel() { python3 ~/.fj_intel.py; }
 recon() { python3 ~/.fj_recon.py "$@"; }
+cuaca() { python3 ~/.fj_cuaca.py "$@"; }
