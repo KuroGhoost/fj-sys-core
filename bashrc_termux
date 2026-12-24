@@ -1,0 +1,74 @@
+C_R="\033[0m"; C_D="\033[2m"; C_C="\033[38;5;51m"; C_M="\033[38;5;201m"; C_P="\033[38;5;141m"; C_G="\033[38;5;46m"; C_X="\033[38;5;240m"; C_W="\033[1;97m"
+
+make_bar() {
+    local f=$(($1 * 20 / 100)); local e=$((20 - f))
+    printf "${C_C}%s${C_X}%s${C_R}" "$(printf '━%.0s' $(seq 1 $f 2>/dev/null))" "$(printf '┄%.0s' $(seq 1 $e 2>/dev/null))"
+}
+
+get_net_info() {
+    WIFI_JSON=$(timeout 2 termux-wifi-connectioninfo 2>/dev/null)
+    SSID=$(echo "$WIFI_JSON" | jq -r ".ssid // empty" 2>/dev/null)
+    if [ -n "$SSID" ] && [ "$SSID" != "<unknown ssid>" ] && [ "$SSID" != "null" ]; then
+        SPD=$(echo "$WIFI_JSON" | jq -r ".link_speed_mbps // 0")
+        FREQ=$(echo "$WIFI_JSON" | jq -r ".frequency_mhz // 0")
+        RSSI=$(echo "$WIFI_JSON" | jq -r ".rssi // 0")
+        BAND="2.4GHz"; [ "$FREQ" -gt 4000 ] 2>/dev/null && BAND="5GHz"
+        NET_TYPE="Wi-Fi ($SSID)"
+        NET_SPEC="$BAND | Max ${SPD} Mbps (${RSSI} dBm)"
+    else
+        FF_IP=$(fastfetch -s localip --format json 2>/dev/null | jq -r ".[0].result[0] | \"\(.name)|\(.ipv4)\"" 2>/dev/null)
+        CELL_IF=$(echo "$FF_IP" | cut -d"|" -f1)
+        CELL_IP=$(echo "$FF_IP" | cut -d"|" -f2)
+        if [[ "$CELL_IF" == wlan* ]]; then
+            NET_TYPE="Wi-Fi Active ($CELL_IF)"
+            NET_SPEC="IP: $CELL_IP | Aktifkan GPS + Termux:API"
+        elif [ -n "$CELL_IP" ] && [ "$CELL_IP" != "null" ]; then
+            NET_TYPE="Mobile Data 4G (${CELL_IF:-cellular})"
+            NET_SPEC="IP: $CELL_IP | DNS: 8.8.8.8"
+        else
+            NET_TYPE="Offline (No Active Interface)"
+            NET_SPEC="Aktifkan Wi-Fi atau Data Seluler"
+        fi
+    fi
+
+    PING_MS=$(ping -c 1 -W 1 1.1.1.1 2>/dev/null | awk -F"time=" "/time=/{print \$2}" | awk "{print \$1\" ms\"}")
+    LATENCY="Ping 1.1.1.1: ${PING_MS:-Timeout / Offline}"
+    BAT_TEMP=$(timeout 2 termux-battery-status 2>/dev/null | jq -r ".temperature // empty")
+    PUB_IP=$(timeout 2 curl -s https://api.ipify.org 2>/dev/null)
+    if ip link show 2>/dev/null | grep -qE "tun[0-9]|wg[0-9]"; then SEC_LINK="\033[38;5;46mProtected [VPN]\033[0m (${PUB_IP:-Hidden})"; elif [ -n "$PUB_IP" ]; then SEC_LINK="\033[38;5;226mExposed [Direct]\033[0m ($PUB_IP)"; else SEC_LINK="Offline"; fi
+}
+
+show_dashboard() {
+    clear
+    echo -e "${C_X}──────────────────────────────────────────────────${C_R}"
+    echo -e "  ${C_W}CIPHER${C_R} ${C_X}//${C_R} ${C_C}FJ - SYS${C_R}       ${C_D}TERMINAL EDITION v1.0${C_R}"
+    echo -e "${C_X}──────────────────────────────────────────────────${C_R}\n"
+    fastfetch
+    get_net_info
+
+    MT=$(free -m | awk '/Mem:/{print $2}'); MU=$(free -m | awk '/Mem:/{print $3}'); MP=$((MU*100/MT))
+    MG=$(awk "BEGIN{printf \"%.1f/%.1fG\", $MU/1024, $MT/1024}")
+    SI=$(df -h /data 2>/dev/null | awk 'NR==2{print $3"/"$2, $5}'); SU=$(echo "$SI"|awk '{print $1}'); SP=$(echo "$SI"|awk '{print $2}'|tr -d '%')
+
+    {
+    echo -e "${C_X}┌─ ${C_P}Resources & Network${C_X} ──────────────────────────┐${C_R}"
+    printf "${C_X}│${C_R} ${C_C}%-8s${C_R} %b ${C_W}%-16s${C_X} │${C_R}\n" "RAM" "$(make_bar $MP)" "$MG ${MP}%"
+    printf "${C_X}│${C_R} ${C_C}%-8s${C_R} %b ${C_W}%-16s${C_X} │${C_R}\n" "Storage" "$(make_bar ${SP:-0})" "$SU ${SP:-0}%"
+    printf "${C_X}│${C_R} ${C_C}%-8s${C_R} ${C_W}%-37s${C_X} │${C_R}\n" "Network" "${NET_TYPE:0:37}"
+    printf "${C_X}│${C_R} ${C_C}%-8s${C_R} ${C_D}%-37s${C_X} │${C_R}\n" "Link" "${NET_SPEC:0:37}"
+    printf "${C_X}│${C_R} ${C_C}%-8s${C_R} ${C_W}%-37s${C_X} │${C_R}\n" "Latency" "${LATENCY:0:37}"
+    [ -n "$BAT_TEMP" ] && printf "${C_X}│${C_R} ${C_C}%-8s${C_R} ${C_W}%-36s${C_X} │${C_R}\n" "Thermal" "${BAT_TEMP}°C"
+    printf "${C_X}│${C_R} ${C_C}%-8s${C_R} %b${C_X}│${C_R}\n" "Sec-Link" "$SEC_LINK"
+    echo -e "${C_X}└──────────────────────────────────────────────────┘${C_R}\n"
+    } | python3 ~/.fj_box.py
+    echo -e "  ${C_G}●${C_R} ${C_D}Status: Ready — Ketik menu untuk command${C_R}\n"
+}
+
+
+PS1=\"\[\033[38;5;240m\]┌─\[\033[0m\] \${s} \[\033[38;5;141m\]fjx0\[\033[0m\]:\[\033[38;5;51m\]\W\[\033[0m\] \[\033[38;5;240m\]▶\[\033[0m\] \"
+show_dashboard
+__fj_prompt() { PS1="\[\e[38;5;240m\]┌─\[\e[0m\] \[\e[38;5;141m\]fjx0\[\e[0m\]:\[\e[38;5;51m\]\W\[\e[0m\] \[\e[38;5;240m\]▶\[\e[0m\] "; }
+PROMPT_COMMAND=__fj_prompt
+source ~/.fj_commands.sh
+[ -f ~/.fj_ai.sh ] && source ~/.fj_ai.sh
+ai() { python3 ~/.fj_ai.py "$@"; }
